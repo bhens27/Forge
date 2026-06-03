@@ -1,22 +1,22 @@
-import type { Exercise, LiftSession, SetData } from '../types';
+import type { Exercise, LiftSession, Session, SetData } from '../types';
 import { I } from './icons';
 import { SetRow } from './SetRow';
 import { btnG } from '../styles/shared';
+import { todayKey } from '../lib/utils';
 
 type Intent = 'up' | 'stay' | 'down';
 
 interface IntentCfg {
   icon: React.ReactNode;
-  label: string;
   color: string;
   bg: string;
   border: string;
 }
 
 const INTENT: Record<Intent, IntentCfg> = {
-  up:   { icon: <I.ChevU size={11} />, label: '↑', color: 'var(--success)',  bg: 'rgba(125,212,154,0.15)', border: 'rgba(125,212,154,0.5)' },
-  stay: { icon: <I.Minus  size={11} />, label: '—', color: 'var(--muted)',    bg: 'rgba(140,148,164,0.12)', border: 'rgba(140,148,164,0.4)' },
-  down: { icon: <I.ChevD size={11} />, label: '↓', color: '#D4960A',         bg: 'rgba(212,150,10,0.12)',  border: 'rgba(212,150,10,0.4)' },
+  up:   { icon: <I.ChevU size={11} />, color: 'var(--success)',  bg: 'rgba(125,212,154,0.15)', border: 'rgba(125,212,154,0.5)' },
+  stay: { icon: <I.Minus  size={11} />, color: 'var(--muted)',    bg: 'rgba(140,148,164,0.12)', border: 'rgba(140,148,164,0.4)' },
+  down: { icon: <I.ChevD size={11} />, color: '#D4960A',         bg: 'rgba(212,150,10,0.12)',  border: 'rgba(212,150,10,0.4)' },
 };
 
 interface Props {
@@ -26,18 +26,32 @@ interface Props {
   lastSession: LiftSession | undefined;
   startingWeight: number | undefined;
   intent?: Intent;
+  variant?: string;
+  history?: Session[];
   readOnly?: boolean;
   onSetComplete: (exIdx: number, setIdx: number, data: SetData) => void;
   onIntentChange?: (intent: Intent) => void;
+  onVariantChange?: (variant: string) => void;
   onShowHistory: () => void;
   expanded: boolean;
   onToggle: () => void;
 }
 
-export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startingWeight, intent, readOnly, onSetComplete, onIntentChange, onShowHistory, expanded, onToggle }: Props) {
+export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startingWeight, intent, variant, history, readOnly, onSetComplete, onIntentChange, onVariantChange, onShowHistory, expanded, onToggle }: Props) {
   const doneCount = sets.filter((s) => s.done).length;
   const allDone = doneCount === exercise.sets;
-  const lastSets = lastSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
+
+  // When the exercise has variants, find the last session that used the SAME variant.
+  // Otherwise fall back to the provided lastSession.
+  const variantLastSession: LiftSession | undefined = (() => {
+    if (!exercise.variants || !variant || !history) return lastSession;
+    const today = todayKey();
+    return (history.filter((s): s is LiftSession => s.type === 'lift'))
+      .find((s) => s.date !== today &&
+        s.sessionData.find((e) => e.name === exercise.name)?.variant === variant);
+  })();
+
+  const lastSets = variantLastSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
   const syntheticLast: SetData | null = startingWeight != null
     ? { weight: startingWeight, reps: typeof exercise.reps === 'number' ? exercise.reps : null }
     : null;
@@ -56,6 +70,7 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startin
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="mono" style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>{exercise.sets} × {exercise.reps}</span>
             {exercise.note && <span style={{ color: 'var(--dim)', fontSize: 11 }}>· {exercise.note}</span>}
+            {variant && <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', background: 'rgba(229,138,90,0.1)', padding: '1px 6px', borderRadius: 6, letterSpacing: '0.04em' }}>{variant}</span>}
           </div>
         </div>
 
@@ -96,6 +111,28 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startin
 
       {expanded && (
         <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {/* Variant selector */}
+          {exercise.variants && (
+            <div style={{ display: 'flex', gap: 6, marginBottom: 2 }}>
+              {exercise.variants.map((v) => (
+                <button
+                  key={v}
+                  onClick={() => !readOnly && onVariantChange?.(v)}
+                  style={{
+                    flex: 1, height: 32, borderRadius: 8,
+                    fontSize: 11, fontWeight: 700, letterSpacing: '0.06em',
+                    cursor: readOnly ? 'default' : 'pointer',
+                    background: variant === v ? 'rgba(229,138,90,0.15)' : 'transparent',
+                    border: `1px solid ${variant === v ? 'rgba(229,138,90,0.4)' : 'var(--border)'}`,
+                    color: variant === v ? 'var(--accent)' : 'var(--dim)',
+                  }}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          )}
+
           {Array.from({ length: exercise.sets }).map((_, i) => (
             <SetRow
               key={i}

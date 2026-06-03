@@ -11,16 +11,26 @@ interface Props {
   onBack: () => void;
 }
 
+const sectionLabel = (text: string): React.ReactNode => (
+  <div style={{ color: 'var(--muted)', fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', marginBottom: 6, paddingLeft: 2 }}>
+    {text}
+  </div>
+);
+
 export function RunView({ session, saved, onSave, onBack }: Props) {
   const [phase, setPhase] = useState(saved?.phase ?? 0);
-  const [warmupSpeed, setWarmupSpeed] = useState(saved?.warmupSpeed ?? '');
+  const [warmupSpeed, setWarmupSpeed]       = useState(saved?.warmupSpeed    ?? '');
+  const [warmupDuration, setWarmupDuration] = useState(saved?.warmupDuration ?? '');
+  const [cooldownSpeed, setCooldownSpeed]   = useState(saved?.cooldownSpeed  ?? '');
+  const [cooldownDuration, setCooldownDuration] = useState(saved?.cooldownDuration ?? '');
   const [distPerRep, setDistPerRep] = useState(saved?.distPerRep ?? '');
-  const [reps, setReps] = useState(saved?.reps ?? '');
-  const [speed, setSpeed] = useState(saved?.speed ?? '');
-  const [duration, setDuration] = useState(saved?.duration ?? '');
-  const [rpe, setRpe] = useState(saved?.rpe ?? 6);
+  const [reps, setReps]             = useState(saved?.reps       ?? '');
+  const [speed, setSpeed]           = useState(saved?.speed      ?? '');
+  const [duration, setDuration]     = useState(saved?.duration   ?? '');
+  const [rpe, setRpe]     = useState(saved?.rpe   ?? 6);
   const [notes, setNotes] = useState(saved?.notes ?? '');
-  const phaseData = RUN_PHASES[phase];
+
+  const phaseData  = RUN_PHASES[phase];
   const prescribed = session.runType === 'intervals' ? phaseData.intervals : phaseData.tempo;
 
   return (
@@ -33,7 +43,10 @@ export function RunView({ session, saved, onSave, onBack }: Props) {
         </div>
         <div style={{ width: 36 }} />
       </div>
+
       <div style={{ padding: '0 16px 16px' }}>
+
+        {/* Prescribed */}
         <div style={{ padding: 16, borderRadius: 14, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 14 }}>
           <div style={{ color: 'var(--muted)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 6 }}>PRESCRIBED · WEEKS {phaseData.weeks}</div>
           <div className="mono" style={{ fontSize: 15, lineHeight: 1.4, fontWeight: 500 }}>{prescribed}</div>
@@ -46,19 +59,45 @@ export function RunView({ session, saved, onSave, onBack }: Props) {
           </div>
         </div>
 
-        {session.runType === 'intervals' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+        {/* Warm-up & Cool-down — shared for both run types */}
+        <div style={{ padding: '14px 14px 12px', borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 10 }}>
+          {sectionLabel('WARM-UP')}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
             <div>
-              <label style={inputLabel}>WARM-UP (KM/H)</label>
+              <label style={inputLabel}>SPEED (KM/H)</label>
               <input type="number" inputMode="decimal" value={warmupSpeed} onChange={(e) => setWarmupSpeed(e.target.value)} placeholder="e.g. 9.0" style={numInput} />
             </div>
             <div>
-              <label style={inputLabel}>DIST/REP (M)</label>
-              <input type="number" inputMode="numeric" value={distPerRep} onChange={(e) => setDistPerRep(e.target.value)} placeholder="e.g. 400" style={numInput} />
+              <label style={inputLabel}>DURATION (MIN)</label>
+              <input type="number" inputMode="numeric" value={warmupDuration} onChange={(e) => setWarmupDuration(e.target.value)} placeholder="e.g. 5" style={numInput} />
+            </div>
+          </div>
+          <div style={{ borderTop: '1px solid var(--border)', marginBottom: 12 }} />
+          {sectionLabel('COOL-DOWN')}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div>
+              <label style={inputLabel}>SPEED (KM/H)</label>
+              <input type="number" inputMode="decimal" value={cooldownSpeed} onChange={(e) => setCooldownSpeed(e.target.value)} placeholder="e.g. 8.0" style={numInput} />
             </div>
             <div>
-              <label style={inputLabel}>REPS COMPLETED</label>
-              <input type="number" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="e.g. 5" style={numInput} />
+              <label style={inputLabel}>DURATION (MIN)</label>
+              <input type="number" inputMode="numeric" value={cooldownDuration} onChange={(e) => setCooldownDuration(e.target.value)} placeholder="e.g. 5" style={numInput} />
+            </div>
+          </div>
+        </div>
+
+        {/* Main run inputs */}
+        {session.runType === 'intervals' ? (
+          <div style={{ marginBottom: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+              <div>
+                <label style={inputLabel}>DIST/REP (M)</label>
+                <input type="number" inputMode="numeric" value={distPerRep} onChange={(e) => setDistPerRep(e.target.value)} placeholder="e.g. 400" style={numInput} />
+              </div>
+              <div>
+                <label style={inputLabel}>REPS COMPLETED</label>
+                <input type="number" inputMode="numeric" value={reps} onChange={(e) => setReps(e.target.value)} placeholder="e.g. 5" style={numInput} />
+              </div>
             </div>
             <div>
               <label style={inputLabel}>WORKING SPEED (KM/H)</label>
@@ -66,24 +105,19 @@ export function RunView({ session, saved, onSave, onBack }: Props) {
             </div>
           </div>
         ) : (
-          <div style={{ marginBottom: 10 }}>
-            <div style={{ marginBottom: 10 }}>
-              <label style={inputLabel}>WARM-UP (KM/H)</label>
-              <input type="number" inputMode="decimal" value={warmupSpeed} onChange={(e) => setWarmupSpeed(e.target.value)} placeholder="e.g. 9.0" style={numInput} />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+            <div>
+              <label style={inputLabel}>DURATION (MIN)</label>
+              <input type="number" inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 20" style={numInput} />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div>
-                <label style={inputLabel}>DURATION (MIN)</label>
-                <input type="number" inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="e.g. 20" style={numInput} />
-              </div>
-              <div>
-                <label style={inputLabel}>WORKING SPEED (KM/H)</label>
-                <input type="number" inputMode="decimal" value={speed} onChange={(e) => setSpeed(e.target.value)} placeholder="e.g. 12.0" style={numInput} />
-              </div>
+            <div>
+              <label style={inputLabel}>WORKING SPEED (KM/H)</label>
+              <input type="number" inputMode="decimal" value={speed} onChange={(e) => setSpeed(e.target.value)} placeholder="e.g. 12.0" style={numInput} />
             </div>
           </div>
         )}
 
+        {/* RPE */}
         <div style={{ padding: 14, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <label style={{ ...inputLabel, margin: 0 }}>RPE (1–10)</label>
@@ -95,6 +129,7 @@ export function RunView({ session, saved, onSave, onBack }: Props) {
           </div>
         </div>
 
+        {/* Notes */}
         <div style={{ padding: 14, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 14 }}>
           <label style={inputLabel}>NOTES</label>
           <textarea
@@ -105,7 +140,10 @@ export function RunView({ session, saved, onSave, onBack }: Props) {
           />
         </div>
 
-        <button onClick={() => onSave({ phase, warmupSpeed, distPerRep, reps, speed, duration, rpe, notes })} style={{ ...btnP(48), width: '100%' }}>
+        <button
+          onClick={() => onSave({ phase, warmupSpeed, warmupDuration, cooldownSpeed, cooldownDuration, distPerRep, reps, speed, duration, rpe, notes })}
+          style={{ ...btnP(48), width: '100%' }}
+        >
           <I.Check size={16} /> Save Session
         </button>
       </div>

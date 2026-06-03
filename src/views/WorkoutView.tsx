@@ -11,6 +11,7 @@ interface Props {
   startingWeights: Record<string, number>;
   history: Session[];
   onSetComplete: (exIdx: number, setIdx: number, data: SetData) => void;
+  onVariantChange: (exIdx: number, variant: string) => void;
   onIntentChange: (exIdx: number, intent: 'up' | 'stay' | 'down') => void;
   onEndSession: () => void;
   onReopenSession: () => void;
@@ -18,9 +19,10 @@ interface Props {
   onBack: () => void;
 }
 
-export function WorkoutView({ session, lastSession, startingWeights, history, onSetComplete, onIntentChange, onEndSession, onReopenSession, onFinish, onBack }: Props) {
+export function WorkoutView({ session, lastSession, startingWeights, history, onSetComplete, onVariantChange, onIntentChange, onEndSession, onReopenSession, onFinish, onBack }: Props) {
   const [expanded, setExpanded] = useState(0);
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
+  const [historyVariant, setHistoryVariant] = useState<string | undefined>(undefined);
 
   const isCompleted = session.completed === true;
   const totalSets = session.exercises.reduce((s, e) => s + e.sets, 0);
@@ -65,12 +67,18 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
               lastSession={lastSession}
               startingWeight={startingWeights[ex.name]}
               intent={session.sessionData[i]?.intent}
+              variant={session.sessionData[i]?.variant}
+              history={history}
               readOnly={isCompleted}
               expanded={expanded === i}
               onToggle={() => setExpanded(expanded === i ? -1 : i)}
               onSetComplete={onSetComplete}
+              onVariantChange={(v) => onVariantChange(i, v)}
               onIntentChange={(intent) => onIntentChange(i, intent)}
-              onShowHistory={() => setHistoryExercise(ex.name)}
+              onShowHistory={() => {
+                setHistoryExercise(ex.name);
+                setHistoryVariant(session.sessionData[i]?.variant);
+              }}
             />
           ))}
         </div>
@@ -92,7 +100,8 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
         <ExerciseHistorySheet
           exerciseName={historyExercise}
           history={history}
-          onClose={() => setHistoryExercise(null)}
+          currentVariant={historyVariant}
+          onClose={() => { setHistoryExercise(null); setHistoryVariant(undefined); }}
         />
       )}
     </div>

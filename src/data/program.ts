@@ -22,16 +22,17 @@ export const PROGRAM: Record<string, DayConfig> = {
       { name: 'Barbell bent-over row', sets: 3, reps: 6, rest: REST.compound, note: 'Heavy' },
       { name: 'Cable row, close grip', sets: 3, reps: 8, rest: REST.accessory },
       { name: 'Tricep pushdown machine', sets: 3, reps: 10, rest: REST.isolation },
+      { name: 'Seated calf raises', sets: 3, reps: 15, rest: REST.isolation },
     ],
   },
   Tue: { name: 'Intervals', subtitle: '5k Speed Work', type: 'run', icon: 'wind', runType: 'intervals' },
   Wed: {
     name: 'Shoulders & Arms', subtitle: 'Heavy OHP', type: 'lift', icon: 'flame',
     exercises: [
-      { name: 'OHP (barbell or DB)', sets: 4, reps: 6, rest: REST.heavy, note: 'Heavy' },
+      { name: 'OHP', sets: 4, reps: 6, rest: REST.heavy, note: 'Heavy', variants: ['Barbell', 'DB'] },
       { name: 'Lateral raises', sets: 3, reps: 12, rest: REST.isolation },
       { name: 'Rear delt fly machine', sets: 3, reps: 12, rest: REST.isolation },
-      { name: 'Chin-ups', sets: 3, reps: 8, rest: REST.pullup, note: 'Per phase', bodyweight: true },
+      { name: 'Chin-ups', sets: 4, reps: 8, rest: REST.pullup, note: 'Per phase', bodyweight: true },
       { name: 'Machine dip (loaded)', sets: 3, reps: 8, rest: REST.compound, assistable: true },
       { name: 'Incline DB curl', sets: 3, reps: 10, rest: REST.accessory },
       { name: 'Rope tricep extension', sets: 3, reps: 12, rest: REST.isolation },
@@ -45,9 +46,9 @@ export const PROGRAM: Record<string, DayConfig> = {
       { name: 'Leg press', sets: 3, reps: 10, rest: REST.compound },
       { name: 'Machine hip thrust', sets: 3, reps: 10, rest: REST.compound },
       { name: 'Leg extensions', sets: 3, reps: 10, rest: REST.isolation },
-      { name: 'Calf raises', sets: 3, reps: '12-15', rest: REST.isolation },
-      { name: 'Weighted sit-ups', sets: 3, reps: 12, rest: REST.isolation },
-      { name: 'Lying leg raises', sets: 3, reps: 12, rest: REST.isolation, bodyweight: true },
+      { name: 'Standing calf raises', sets: 3, reps: '12-15', rest: REST.isolation },
+      { name: 'Tibialis raises', sets: 3, reps: 15, rest: REST.isolation, bodyweight: true },
+      { name: 'Hanging leg raises', sets: 3, reps: 12, rest: REST.pullup, bodyweight: true },
     ],
   },
   Fri: {
@@ -62,7 +63,7 @@ export const PROGRAM: Record<string, DayConfig> = {
       { name: 'Weighted sit-ups', sets: 3, reps: 12, rest: REST.isolation },
     ],
   },
-  Sat: { name: 'Peloton / Rest', subtitle: 'Active Recovery', type: 'rest', icon: 'moon' },
+  Sat: { name: 'Rest', subtitle: 'Recovery Day', type: 'rest', icon: 'moon' },
   Sun: { name: 'Tempo Run', subtitle: '5k Threshold', type: 'run', icon: 'wind', runType: 'tempo' },
 };
 

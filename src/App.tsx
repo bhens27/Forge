@@ -167,6 +167,20 @@ export function App() {
     });
   };
 
+  const handleVariantChange = useCallback((exIdx: number, variant: string) => {
+    setCurrentSession((prev) => {
+      if (!prev || prev.type !== 'lift') return prev;
+      const copy: LiftSession = {
+        ...prev,
+        sessionData: prev.sessionData.map((e, i) =>
+          i === exIdx ? { ...e, variant } : e
+        ),
+      };
+      saveCurrentSession(copy);
+      return copy;
+    });
+  }, [saveCurrentSession]);
+
   const handleIntentChange = useCallback((exIdx: number, intent: 'up' | 'stay' | 'down') => {
     setCurrentSession((prev) => {
       if (!prev || prev.type !== 'lift') return prev;
@@ -282,6 +296,7 @@ export function App() {
           startingWeights={startingWeights}
           history={history}
           onSetComplete={handleSetComplete}
+          onVariantChange={handleVariantChange}
           onIntentChange={handleIntentChange}
           onEndSession={handleEndSession}
           onReopenSession={handleReopenSession}

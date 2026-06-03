@@ -56,21 +56,29 @@ export function BodyView({ weighIns, onAdd, onBack }: Props) {
               </div>
             </div>
           </div>
-          {data.length > 1 && (
-            <div style={{ marginTop: 16, height: 60 }}>
-              <svg width="100%" height="60" viewBox={`0 0 ${data.length * 10} 60`} preserveAspectRatio="none" style={{ width: '100%', height: 60 }}>
-                <polyline
-                  points={data.map((d, i) => `${i * 10},${60 - ((d.kg - min) / range) * 50 - 5}`).join(' ')}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="1.5"
-                />
-                {data.map((d, i) => (
-                  <circle key={i} cx={i * 10} cy={60 - ((d.kg - min) / range) * 50 - 5} r="2" fill="var(--accent)" />
-                ))}
-              </svg>
-            </div>
-          )}
+          {data.length > 1 && (() => {
+            const VW = 300, VH = 80, PAD_X = 12, PAD_Y = 10;
+            const n = data.length;
+            const cx = (i: number) => n === 1 ? VW / 2 : PAD_X + (i / (n - 1)) * (VW - PAD_X * 2);
+            const cy = (kg: number) => VH - PAD_Y - ((kg - min) / range) * (VH - PAD_Y * 2);
+            return (
+              <div style={{ marginTop: 16, borderRadius: 8, overflow: 'hidden' }}>
+                <svg width="100%" height="80" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid none" style={{ display: 'block' }}>
+                  <polyline
+                    points={data.map((d, i) => `${cx(i)},${cy(d.kg)}`).join(' ')}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                  {data.map((d, i) => (
+                    <circle key={i} cx={cx(i)} cy={cy(d.kg)} r="3" fill="var(--accent)" />
+                  ))}
+                </svg>
+              </div>
+            );
+          })()}
         </div>
 
         <div style={{ padding: 14, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 14 }}>

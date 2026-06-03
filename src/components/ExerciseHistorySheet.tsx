@@ -13,12 +13,18 @@ const INTENT_BADGE: Record<Intent, { label: string; color: string; bg: string }>
 interface Props {
   exerciseName: string;
   history: Session[];
+  currentVariant?: string;
   onClose: () => void;
 }
 
-export function ExerciseHistorySheet({ exerciseName, history, onClose }: Props) {
+export function ExerciseHistorySheet({ exerciseName, history, currentVariant, onClose }: Props) {
   const entries = (history.filter((s): s is LiftSession => s.type === 'lift'))
-    .filter((s) => s.sessionData?.some((e) => e.name === exerciseName))
+    .filter((s) => {
+      const ex = s.sessionData?.find((e) => e.name === exerciseName);
+      if (!ex) return false;
+      if (currentVariant) return ex.variant === currentVariant;
+      return true;
+    })
     .slice(0, 5)
     .map((s) => {
       const ex = s.sessionData.find((e) => e.name === exerciseName);

@@ -8,6 +8,7 @@ export interface ExerciseSessionData {
   name: string;
   sets: SetData[];
   intent?: 'up' | 'stay' | 'down';
+  variant?: string;
 }
 
 export interface Exercise {
@@ -19,6 +20,7 @@ export interface Exercise {
   bodyweight?: boolean;
   setTypes?: string[];
   assistable?: boolean;
+  variants?: string[];
 }
 
 export type IconName = 'flame' | 'wind' | 'moon';
@@ -63,6 +65,9 @@ export interface RunSession {
   runType: 'intervals' | 'tempo';
   phase?: number;
   warmupSpeed?: string;
+  warmupDuration?: string;
+  cooldownSpeed?: string;
+  cooldownDuration?: string;
   distPerRep?: string;
   reps?: string;
   speed?: string;
