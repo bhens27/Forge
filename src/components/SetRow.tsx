@@ -20,6 +20,11 @@ const weightDisplay = (w: number | null | undefined): string => {
   return `${w}kg × `;
 };
 
+const repsDisplay = (r: number | null | undefined, holdSeconds: boolean | undefined): string => {
+  if (r == null) return '';
+  return holdSeconds ? `${r}s` : `${r}`;
+};
+
 export function SetRow({ setIdx, set, last, exercise, setType, readOnly, onComplete }: Props) {
   const isFixedAssist = setType === 'assist';
 
@@ -76,7 +81,7 @@ export function SetRow({ setIdx, set, last, exercise, setType, readOnly, onCompl
         <div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: 12 }}>
           <span style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em' }}>SET {setIdx + 1}</span>
           <span className="mono" style={{ fontSize: 16, fontWeight: 600 }}>
-            {weightDisplay(set.weight)}{set.reps}
+            {weightDisplay(set.weight)}{repsDisplay(set.reps, exercise.holdSeconds)}
           </span>
         </div>
       </div>
@@ -103,7 +108,7 @@ export function SetRow({ setIdx, set, last, exercise, setType, readOnly, onCompl
         <div style={{ flex: 1, display: 'flex', alignItems: 'baseline', gap: 12 }}>
           <span style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em' }}>SET {setIdx + 1}</span>
           <span className="mono" style={{ fontSize: 16, fontWeight: 600 }}>
-            {weightDisplay(set.weight)}{set.reps}
+            {weightDisplay(set.weight)}{repsDisplay(set.reps, exercise.holdSeconds)}
           </span>
         </div>
         <I.ChevR size={14} color="var(--dim)" />
@@ -120,7 +125,7 @@ export function SetRow({ setIdx, set, last, exercise, setType, readOnly, onCompl
         </span>
         {last && (
           <span className="mono" style={{ fontSize: 11, color: 'var(--dim)' }}>
-            last: {last.weight != null ? weightDisplay(last.weight) : ''}{last.reps ?? '—'}
+            last: {last.weight != null ? weightDisplay(last.weight) : ''}{last.reps != null ? repsDisplay(last.reps, exercise.holdSeconds) : '—'}
           </span>
         )}
       </div>
@@ -167,13 +172,13 @@ export function SetRow({ setIdx, set, last, exercise, setType, readOnly, onCompl
           />
         </div>
         <div>
-          <label style={inputLabel}>REPS</label>
+          <label style={inputLabel}>{exercise.holdSeconds ? 'HOLD (s)' : 'REPS'}</label>
           <input
             type="number"
             inputMode="numeric"
             value={reps}
             onChange={(e) => setReps(e.target.value)}
-            placeholder="0"
+            placeholder={exercise.holdSeconds ? 'sec' : '0'}
             style={numInput}
           />
         </div>

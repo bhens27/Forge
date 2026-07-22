@@ -23,6 +23,7 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
   const [expanded, setExpanded] = useState(0);
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
   const [historyVariant, setHistoryVariant] = useState<string | undefined>(undefined);
+  const [historyHoldSeconds, setHistoryHoldSeconds] = useState<boolean | undefined>(undefined);
 
   const isCompleted = session.completed === true;
   const totalSets = session.exercises.reduce((s, e) => s + e.sets, 0);
@@ -78,6 +79,7 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
               onShowHistory={() => {
                 setHistoryExercise(ex.name);
                 setHistoryVariant(session.sessionData[i]?.variant);
+                setHistoryHoldSeconds(ex.holdSeconds);
               }}
             />
           ))}
@@ -101,7 +103,8 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
           exerciseName={historyExercise}
           history={history}
           currentVariant={historyVariant}
-          onClose={() => { setHistoryExercise(null); setHistoryVariant(undefined); }}
+          holdSeconds={historyHoldSeconds}
+          onClose={() => { setHistoryExercise(null); setHistoryVariant(undefined); setHistoryHoldSeconds(undefined); }}
         />
       )}
     </div>

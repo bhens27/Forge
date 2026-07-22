@@ -21,6 +21,7 @@ export interface Exercise {
   setTypes?: string[];
   assistable?: boolean;
   variants?: string[];
+  holdSeconds?: boolean;
 }
 
 export type IconName = 'flame' | 'wind' | 'moon';
@@ -31,7 +32,7 @@ export interface DayConfig {
   type: 'lift' | 'run' | 'rest';
   icon: IconName;
   exercises?: Exercise[];
-  runType?: 'intervals' | 'tempo';
+  runType?: 'intervals' | 'tempo' | 'zone2';
 }
 
 export interface RunPhase {
@@ -62,7 +63,7 @@ export interface RunSession {
   subtitle: string;
   type: 'run';
   gym?: Gym;
-  runType: 'intervals' | 'tempo';
+  runType: 'intervals' | 'tempo' | 'zone2';
   phase?: number;
   warmupSpeed?: string;
   warmupDuration?: string;
@@ -72,6 +73,7 @@ export interface RunSession {
   reps?: string;
   speed?: string;
   duration?: string;
+  distance?: string;
   rpe?: number;
   notes?: string;
   saved?: boolean;

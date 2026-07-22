@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Session, LiftSession, RunSession, WeighIn, ViewName, SetData, Gym } from './types';
 import { PROGRAM } from './data/program';
 import { store } from './lib/store';
+import { runRenameMigrations } from './lib/migrations';
 import { todayKey, dayName } from './lib/utils';
 import { GymPicker } from './components/GymPicker';
 import { RestTimerOverlay } from './components/RestTimerOverlay';
@@ -28,6 +29,7 @@ export function App() {
   const beepFiredRef = useRef(false);
 
   useEffect(() => {
+    runRenameMigrations();
     const sessionKeys = store.listKeys('session:');
     const sessions = sessionKeys.map((k) => store.get<Session>(k)).filter(Boolean) as Session[];
     sessions.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
