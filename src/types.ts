@@ -74,6 +74,7 @@ export interface RunSession {
   speed?: string;
   duration?: string;
   distance?: string;
+  restBetweenReps?: string;
   rpe?: number;
   notes?: string;
   saved?: boolean;

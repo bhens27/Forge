@@ -39,6 +39,7 @@ export const I = {
   X:        (p: IconProps) => <Svg {...p}><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></Svg>,
   Plus:     (p: IconProps) => <Svg {...p}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></Svg>,
   Play:     (p: IconProps) => <Svg {...p}><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="currentColor" /></Svg>,
+  Pause:    (p: IconProps) => <Svg {...p}><line x1="7" y1="4" x2="7" y2="20" /><line x1="17" y1="4" x2="17" y2="20" /></Svg>,
   Flame:    (p: IconProps) => <Svg {...p}><path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z" /></Svg>,
   Wind:     (p: IconProps) => <Svg {...p}><path d="M9.59 4.59A2 2 0 1111 8H2" /><path d="M17.73 2.27A2.5 2.5 0 1119.5 6.5H2" /><path d="M14.59 16.41A2 2 0 1116 20" /></Svg>,
   Moon:     (p: IconProps) => <Svg {...p}><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></Svg>,
