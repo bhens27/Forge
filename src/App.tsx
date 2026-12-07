@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Session, LiftSession, RunSession, WeighIn, ViewName, SetData, Gym, ExerciseSessionData } from './types';
-import { PROGRAM } from './data/program';
+import { PROGRAMS, type ProgramMode } from './data/program';
 import { store } from './lib/store';
 import { runRenameMigrations, runDataMigrations } from './lib/migrations';
 import { todayKey, dayName } from './lib/utils';
@@ -22,6 +22,9 @@ export function App() {
   const [weighIns, setWeighIns] = useState<WeighIn[]>([]);
   const [startingWeights, setStartingWeights] = useState<Record<string, number>>({});
   const [gymPickerDay, setGymPickerDay] = useState<string | null>(null);
+  const [mode, setModeState] = useState<ProgramMode>(() => store.get<ProgramMode>('programMode', 'full') ?? 'full');
+  const PROGRAM = PROGRAMS[mode] ?? PROGRAMS.full;
+  const setMode = (m: ProgramMode) => { setModeState(m); store.set('programMode', m); };
   const [restActive, setRestActive] = useState(false);
   const [restRemaining, setRestRemaining] = useState(0);
   const [restTotal, setRestTotal] = useState(0);
@@ -99,6 +102,7 @@ export function App() {
     if (cfg.type === 'lift' && cfg.exercises) {
       return {
         date, day, name: cfg.name, subtitle: cfg.subtitle, type: 'lift',
+        ...(mode !== 'full' ? { mode } : {}),
         exercises: cfg.exercises,
         sessionData: cfg.exercises.map((e) => ({
           name: e.name,
@@ -315,6 +319,9 @@ export function App() {
       {view === 'home' && (
         <HomeView
           todaysSession={todaysSession}
+          program={PROGRAM}
+          mode={mode}
+          onModeChange={setMode}
           lastWeight={latestWeight}
           onStart={() => startSession()}
           onPickDay={(d) => startSession(d)}

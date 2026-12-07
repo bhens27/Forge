@@ -68,6 +68,7 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
               sets={session.sessionData[i]?.sets || []}
               data={session.sessionData[i]}
               day={session.day}
+              date={session.date}
               onPatch={(patch) => onPatch(i, patch)}
               lastSession={lastSession}
               startingWeight={startingWeights[ex.name]}

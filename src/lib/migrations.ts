@@ -74,7 +74,7 @@ function runLbFix(): void {
     const session = store.get<Session>(key);
     if (!session || session.type !== 'lift') continue;
     const lift = session as LiftSession;
-    if (lift.gym !== 'Other' || lift.date < '2026-10-30' || lift.date > '2026-11-19') continue;
+    if (lift.gym !== 'Other' || lift.day === 'Mon' || lift.date < '2026-10-30' || lift.date > '2026-11-19') continue;
     let changed = false;
     const sessionData = lift.sessionData.map((e) => {
       if (!LB_EXERCISES.has(e.name)) return e;
@@ -216,7 +216,40 @@ function runBackfill(): void {
   store.set(FLAG, true);
 }
 
+/**
+ * Correction to lbfix-v1: the Monday sessions logged as "Other" were at a gym whose
+ * stacks are in kg (cable row and pushdown match the kg numbers logged at Dilly and
+ * entered again on 7 Dec). Restore those entries to the figures originally logged.
+ * Wednesday and Friday entries at "Other" stay converted — they were the pound-stack gym.
+ */
+function runLbFixMondayRevert(): void {
+  const FLAG = 'migration:lbfix-v2-monday';
+  if (store.get<boolean>(FLAG)) return;
+  for (const key of store.listKeys('session:')) {
+    const session = store.get<Session>(key);
+    if (!session || session.type !== 'lift') continue;
+    const lift = session as LiftSession;
+    if (lift.gym !== 'Other' || lift.day !== 'Mon' || lift.date < '2026-10-30' || lift.date > '2026-11-19') continue;
+    let changed = false;
+    const sessionData = lift.sessionData.map((e) => {
+      if (!LB_EXERCISES.has(e.name)) return e;
+      return {
+        ...e,
+        sets: e.sets.map((st) => {
+          if (st.lb == null) return st;
+          changed = true;
+          const { lb: original, ...rest } = st;
+          return { ...rest, weight: original };
+        }),
+      };
+    });
+    if (changed) store.set(key, { ...lift, sessionData });
+  }
+  store.set(FLAG, true);
+}
+
 export function runDataMigrations(): void {
   runLbFix();
+  runLbFixMondayRevert();
   runBackfill();
 }

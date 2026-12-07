@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import type { DayConfig, ViewName } from '../types';
+import type { ProgramMode } from '../data/program';
 import { I } from '../components/icons';
 import { Logo } from '../components/Logo';
-import { DAY_LONG, DAY_NAMES, PROGRAM } from '../data/program';
+import { DAY_LONG, DAY_NAMES, MODE_LABEL } from '../data/program';
 import { dayName, todayKey } from '../lib/utils';
 import { btnG, btnP, btnS, inputLabel, statCard } from '../styles/shared';
 
 interface Props {
   todaysSession: DayConfig & { day: string };
+  program: Record<string, DayConfig>;
+  mode: ProgramMode;
+  onModeChange: (mode: ProgramMode) => void;
   lastWeight: number | null;
   onStart: () => void;
   onPickDay: (day: string) => void;
@@ -15,7 +19,7 @@ interface Props {
   onNav: (view: ViewName) => void;
 }
 
-export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onLogPast, onNav }: Props) {
+export function HomeView({ todaysSession, program: PROGRAM, mode, onModeChange, lastWeight, onStart, onPickDay, onLogPast, onNav }: Props) {
   const today = new Date();
   const dn = dayName(today);
   const [pastOpen, setPastOpen] = useState(false);
@@ -25,7 +29,7 @@ export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onLogP
     setPastDate(v);
     if (v) {
       const d = DAY_NAMES[new Date(`${v}T12:00:00`).getDay()];
-      setPastDay(PROGRAM[d]?.type === 'rest' ? 'Mon' : d);
+      setPastDay(PROGRAM[d]?.type === 'rest' ? '' : d);
     }
   };
 
@@ -93,7 +97,7 @@ export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onLogP
                   <select value={pastDay} onChange={(e) => setPastDay(e.target.value)}
                     style={{ width: '100%', height: 40, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '0 8px' }}>
                     <option value="">Choose…</option>
-                    {(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((d) => (
+                    {(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).filter((d) => PROGRAM[d].type !== 'rest').map((d) => (
                       <option key={d} value={d}>{d} · {PROGRAM[d].name}</option>
                     ))}
                   </select>
@@ -112,6 +116,30 @@ export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onLogP
             </div>
           )}
         </div>
+
+        <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 8, padding: '0 4px' }}>MODE</div>
+        <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+          {(['full', '3day', '2day'] as ProgramMode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => onModeChange(m)}
+              style={{
+                flex: 1, height: 38, borderRadius: 10, fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', cursor: 'pointer',
+                background: mode === m ? 'rgba(229,138,90,0.15)' : 'var(--card)',
+                border: `1px solid ${mode === m ? 'rgba(229,138,90,0.45)' : 'var(--border)'}`,
+                color: mode === m ? 'var(--accent)' : 'var(--muted)',
+              }}
+            >
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
+        {mode !== 'full' && (
+          <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 14, padding: '0 4px' }}>
+            Down week: same weights as your last full week, fewer sets, stop 1–2 reps short of failure.
+          </div>
+        )}
+        {mode === 'full' && <div style={{ marginBottom: 14 }} />}
 
         <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 8, padding: '0 4px' }}>THE WEEK</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

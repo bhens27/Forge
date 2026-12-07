@@ -85,6 +85,8 @@ export interface LiftSession {
   gym?: Gym;
   completed?: boolean;
   completedAt?: number;
+  /** Set when the session was run from a reduced week ('3day' | '2day'). */
+  mode?: string;
   exercises: Exercise[];
   sessionData: ExerciseSessionData[];
 }

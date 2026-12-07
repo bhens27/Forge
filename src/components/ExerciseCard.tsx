@@ -29,6 +29,7 @@ interface Props {
   sets: SetData[];
   data?: ExerciseSessionData;
   day: string;
+  date?: string;
   lastSession: LiftSession | undefined;
   startingWeight: number | undefined;
   intent?: Intent;
@@ -44,7 +45,7 @@ interface Props {
   onToggle: () => void;
 }
 
-export function ExerciseCard({ exercise, exerciseIdx, sets, data, day, lastSession, startingWeight, intent, variant, history, readOnly, onSetComplete, onIntentChange, onVariantChange, onShowHistory, onPatch, expanded, onToggle }: Props) {
+export function ExerciseCard({ exercise, exerciseIdx, sets, data, day, date, lastSession, startingWeight, intent, variant, history, readOnly, onSetComplete, onIntentChange, onVariantChange, onShowHistory, onPatch, expanded, onToggle }: Props) {
   const doneCount = sets.filter((s) => s.done).length;
   const skipped = data?.skipped === true;
   const allDone = skipped || doneCount === exercise.sets;
@@ -69,12 +70,32 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, data, day, lastSessi
       })());
   })();
 
-  const lastSets = variantLastSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
+  // Fallback (e.g. a lift moved to another day in 3-day / 2-day mode): the most recent earlier
+  // session that has this exercise with the same rep scheme, so 4×5 bench and 3×8 bench stay apart.
+  const sameDaySets = variantLastSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
+  const fallbackSession: LiftSession | undefined = sameDaySets.some((x) => x.done) || !history
+    ? undefined
+    : (() => {
+        const before = date ?? todayKey();
+        const first = exercise.variants?.[0];
+        return history
+          .filter((s): s is LiftSession => s.type === 'lift' && s.date < before)
+          .find((s) => {
+            const e = s.sessionData.find((x) => x.name === exercise.name);
+            if (!e || !e.sets.some((x) => x.done)) return false;
+            const def = s.exercises.find((x) => x.name === exercise.name);
+            if (def && String(def.reps) !== String(exercise.reps)) return false;
+            if (exercise.variants && variant && (e.variant ?? first) !== variant) return false;
+            return true;
+          });
+      })();
+  const sourceSession = fallbackSession ?? variantLastSession;
+  const lastSets = sourceSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
   const syntheticLast: SetData | null = startingWeight != null
     ? { weight: startingWeight, reps: typeof exercise.reps === 'number' ? exercise.reps : null }
     : null;
 
-  const lastData = variantLastSession?.sessionData?.find((e) => e.name === exercise.name);
+  const lastData = sourceSession?.sessionData?.find((e) => e.name === exercise.name);
   const target = suggestTarget(exercise, lastSets);
 
   return (

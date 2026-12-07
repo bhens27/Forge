@@ -1,4 +1,4 @@
-import type { DayConfig, RunPhase } from '../types';
+import type { DayConfig, Exercise, RunPhase } from '../types';
 
 export const REST = {
   heavy: 90,
@@ -101,3 +101,109 @@ export const RUN_PHASES: RunPhase[] = [
   { weeks: '9-10',  intervals: '5 × 800m @ 13.6 km/h',              tempo: '24 min @ 13 km/h' },
   { weeks: '11-14', intervals: '5-6 × 800m @ 13.85-14.3 km/h',      tempo: '25 min @ 13.2 km/h' },
 ];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reduced weeks for down weeks. Same weights as the full plan, fewer sets.
+// Exercise definitions are taken from the full plan so names, load types and
+// increments stay identical and history carries across modes.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type ProgramMode = 'full' | '3day' | '2day';
+
+export const MODE_LABEL: Record<ProgramMode, string> = {
+  full: 'Full week',
+  '3day': '3-day',
+  '2day': '2-day',
+};
+
+const ALL_EXERCISES: Exercise[] = Object.values(PROGRAM).flatMap((d) => d.exercises ?? []);
+
+/** Take an exercise from the full plan by name (first match, or the one with the given reps), overriding sets. */
+const ex = (name: string, sets?: number, reps?: number | string): Exercise => {
+  const base = ALL_EXERCISES.find((e) => e.name === name && (reps == null || String(e.reps) === String(reps)))
+    ?? ALL_EXERCISES.find((e) => e.name === name);
+  if (!base) throw new Error(`Unknown exercise ${name}`);
+  return { ...base, sets: sets ?? base.sets };
+};
+
+const restDay = (subtitle: string): DayConfig => ({ name: 'Rest', subtitle, type: 'rest', icon: 'moon' });
+
+export const PROGRAM_3DAY: Record<string, DayConfig> = {
+  Mon: {
+    name: 'Bench & Pull', subtitle: '3-day · heavy upper', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Smith machine flat bench', 4, 5),
+      ex('Weighted pull-ups', 5),
+      ex('Barbell bent-over row', 3),
+      ex('Incline DB press', 2),
+      ex('Tricep pushdown machine', 2),
+      ex('Lateral raises', 3),
+    ],
+  },
+  Tue: restDay('10k steps'),
+  Wed: {
+    name: 'Legs & Shoulders', subtitle: '3-day · lower + press', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Hip thrust', 3),
+      ex('Single-leg press', 3),
+      ex('Seated hamstring curls', 3),
+      ex('OHP', 3),
+      ex('Chin-ups', 3),
+      ex('Calf raise (two-leg)', 3),
+      ex('Cable crunch', 3),
+    ],
+  },
+  Thu: restDay('10k steps'),
+  Fri: {
+    name: 'Volume Upper', subtitle: '3-day · volume', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Pull-up EMOM'),
+      ex('Smith machine flat bench', 3, 8),
+      ex('Chest-supported row', 3),
+      ex('Cable lateral raises', 3),
+      ex('Hammer curls', 2),
+      ex('Rear delt fly machine', 2),
+    ],
+  },
+  Sat: restDay('10k steps'),
+  Sun: restDay('Recovery'),
+};
+
+export const PROGRAM_2DAY: Record<string, DayConfig> = {
+  Mon: {
+    name: 'Full Body A', subtitle: '2-day · heavy', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Smith machine flat bench', 4, 5),
+      ex('Weighted pull-ups', 5),
+      ex('Hip thrust', 3),
+      ex('Chest-supported row', 3),
+      ex('OHP', 2),
+      ex('Lateral raises', 3),
+      ex('Cable crunch', 2),
+    ],
+  },
+  Tue: restDay('10k steps'),
+  Wed: restDay('10k steps'),
+  Thu: {
+    name: 'Full Body B', subtitle: '2-day · volume', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Pull-up EMOM'),
+      ex('Smith machine flat bench', 3, 8),
+      ex('Single-leg press', 3),
+      ex('Seated hamstring curls', 3),
+      ex('Barbell bent-over row', 3),
+      ex('Calf raise (two-leg)', 3),
+      ex('Hammer curls', 2),
+      ex('Tricep pushdown machine', 2),
+    ],
+  },
+  Fri: restDay('10k steps'),
+  Sat: restDay('10k steps'),
+  Sun: restDay('Recovery'),
+};
+
+export const PROGRAMS: Record<ProgramMode, Record<string, DayConfig>> = {
+  full: PROGRAM,
+  '3day': PROGRAM_3DAY,
+  '2day': PROGRAM_2DAY,
+};
