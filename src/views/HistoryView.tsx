@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Session, LiftSession } from '../types';
+import type { Session, LiftSession, RunSession } from '../types';
 import { I } from '../components/icons';
 import { ExerciseGraphSheet } from '../components/ExerciseGraphSheet';
 import { btnG, topBar } from '../styles/shared';
@@ -55,7 +55,7 @@ export function HistoryView({ history, onBack, onOpen, onDelete }: Props) {
                       {' · '}
                       {s.type === 'lift'
                         ? `${(s.sessionData || []).reduce((sum, e) => sum + (e?.sets || []).filter((x) => x?.done).length, 0)} sets${(s as LiftSession).completed ? ' · done' : ''}`
-                        : s.type === 'run' ? 'run' : 'session'}
+                        : s.type === 'run' ? ((s as RunSession).runType === 'bike' ? `ride${(s as RunSession).duration ? ` · ${(s as RunSession).duration} min` : ''}` : 'run') : 'session'}
                     </div>
                   </div>
                   <I.ChevR size={16} color="var(--dim)" />

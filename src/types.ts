@@ -2,6 +2,15 @@ export interface SetData {
   weight?: number | null;
   reps?: number | null;
   done?: boolean;
+  /** Raw pound figure when the set was entered in lb (weight is always stored in kg). */
+  lb?: number | null;
+  note?: string;
+}
+
+export interface EmomData {
+  minutes: number;
+  repsPerMin: number;
+  completedMinutes?: number | null;
 }
 
 export interface ExerciseSessionData {
@@ -9,7 +18,21 @@ export interface ExerciseSessionData {
   sets: SetData[];
   intent?: 'up' | 'stay' | 'down';
   variant?: string;
+  skipped?: boolean;
+  settings?: string;
+  emom?: EmomData;
 }
+
+/**
+ * How the logged weight should be read.
+ * added   – plates added to a bar/machine (Smith bench, Watson calf)
+ * total   – total bar / plate-loaded weight (free bench, hip thrust, plate-loaded row)
+ * perDB   – per dumbbell
+ * perLeg  – single-leg machine, per leg
+ * addedBW – added to bodyweight (weighted pull-ups, dips)
+ * stack   – cable / pin-stack machine (kg or lb switch)
+ */
+export type LoadType = 'added' | 'total' | 'perDB' | 'perLeg' | 'addedBW' | 'stack';
 
 export interface Exercise {
   name: string;
@@ -22,9 +45,18 @@ export interface Exercise {
   assistable?: boolean;
   variants?: string[];
   holdSeconds?: boolean;
+  loadType?: LoadType;
+  /** Weight step when the rep target is hit (kg). */
+  inc?: number;
+  optional?: boolean;
+  /** Show a remembered machine-settings field. */
+  machineSettings?: boolean;
+  emom?: { minutes: number; repsPerMin: number };
 }
 
 export type IconName = 'flame' | 'wind' | 'moon';
+
+export type RunType = 'intervals' | 'tempo' | 'zone2' | 'bike';
 
 export interface DayConfig {
   name: string;
@@ -32,7 +64,7 @@ export interface DayConfig {
   type: 'lift' | 'run' | 'rest';
   icon: IconName;
   exercises?: Exercise[];
-  runType?: 'intervals' | 'tempo' | 'zone2';
+  runType?: RunType;
 }
 
 export interface RunPhase {
@@ -41,7 +73,8 @@ export interface RunPhase {
   tempo: string;
 }
 
-export type Gym = 'Dropgym' | 'Dilly' | 'Other';
+/** 'Dilly' is kept for historical sessions only; it is no longer offered in the picker. */
+export type Gym = 'Third Space QP' | 'Third Space Soho' | 'Dropgym' | 'Other' | 'Dilly';
 
 export interface LiftSession {
   date: string;
@@ -56,6 +89,17 @@ export interface LiftSession {
   sessionData: ExerciseSessionData[];
 }
 
+export interface BikeBlock {
+  label?: string;
+  minutes?: string;
+  target?: string;
+  avgW?: string;
+  avgHr?: string;
+  peakHr?: string;
+  cadence?: string;
+  pes?: string;
+}
+
 export interface RunSession {
   date: string;
   day: string;
@@ -63,7 +107,7 @@ export interface RunSession {
   subtitle: string;
   type: 'run';
   gym?: Gym;
-  runType: 'intervals' | 'tempo' | 'zone2';
+  runType: RunType;
   phase?: number;
   warmupSpeed?: string;
   warmupDuration?: string;
@@ -78,6 +122,8 @@ export interface RunSession {
   rpe?: number;
   notes?: string;
   saved?: boolean;
+  bikeBlocks?: BikeBlock[];
+  ftp?: number;
 }
 
 export interface RestSession {

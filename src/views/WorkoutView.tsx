@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { LiftSession, Session, SetData } from '../types';
+import type { ExerciseSessionData, LiftSession, Session, SetData } from '../types';
 import { I } from '../components/icons';
 import { ExerciseCard } from '../components/ExerciseCard';
 import { ExerciseHistorySheet } from '../components/ExerciseHistorySheet';
@@ -13,21 +13,22 @@ interface Props {
   onSetComplete: (exIdx: number, setIdx: number, data: SetData) => void;
   onVariantChange: (exIdx: number, variant: string) => void;
   onIntentChange: (exIdx: number, intent: 'up' | 'stay' | 'down') => void;
+  onPatch: (exIdx: number, patch: Partial<ExerciseSessionData>) => void;
   onEndSession: () => void;
   onReopenSession: () => void;
   onFinish: () => void;
   onBack: () => void;
 }
 
-export function WorkoutView({ session, lastSession, startingWeights, history, onSetComplete, onVariantChange, onIntentChange, onEndSession, onReopenSession, onFinish, onBack }: Props) {
+export function WorkoutView({ session, lastSession, startingWeights, history, onSetComplete, onVariantChange, onIntentChange, onPatch, onEndSession, onReopenSession, onFinish, onBack }: Props) {
   const [expanded, setExpanded] = useState(0);
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
   const [historyVariant, setHistoryVariant] = useState<string | undefined>(undefined);
   const [historyHoldSeconds, setHistoryHoldSeconds] = useState<boolean | undefined>(undefined);
 
   const isCompleted = session.completed === true;
-  const totalSets = session.exercises.reduce((s, e) => s + e.sets, 0);
-  const doneSets = session.sessionData.reduce((s, e) => s + (e?.sets || []).filter((x) => x?.done).length, 0);
+  const totalSets = session.exercises.reduce((s, e, i) => s + (session.sessionData[i]?.skipped ? 0 : e.sets), 0);
+  const doneSets = session.sessionData.reduce((s, e) => s + (e?.skipped ? 0 : (e?.sets || []).filter((x) => x?.done).length), 0);
   const pct = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0;
 
   return (
@@ -65,6 +66,9 @@ export function WorkoutView({ session, lastSession, startingWeights, history, on
               exercise={ex}
               exerciseIdx={i}
               sets={session.sessionData[i]?.sets || []}
+              data={session.sessionData[i]}
+              day={session.day}
+              onPatch={(patch) => onPatch(i, patch)}
               lastSession={lastSession}
               startingWeight={startingWeights[ex.name]}
               intent={session.sessionData[i]?.intent}

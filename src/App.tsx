@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { Session, LiftSession, RunSession, WeighIn, ViewName, SetData, Gym } from './types';
+import type { Session, LiftSession, RunSession, WeighIn, ViewName, SetData, Gym, ExerciseSessionData } from './types';
 import { PROGRAM } from './data/program';
 import { store } from './lib/store';
-import { runRenameMigrations } from './lib/migrations';
+import { runRenameMigrations, runDataMigrations } from './lib/migrations';
 import { todayKey, dayName } from './lib/utils';
 import { GymPicker } from './components/GymPicker';
 import { RestTimerOverlay } from './components/RestTimerOverlay';
 import { HomeView } from './views/HomeView';
 import { WorkoutView } from './views/WorkoutView';
 import { RunView } from './views/RunView';
+import { BikeView } from './views/BikeView';
 import { BodyView } from './views/BodyView';
 import { HistoryView } from './views/HistoryView';
 import { SettingsView } from './views/SettingsView';
@@ -30,6 +31,7 @@ export function App() {
 
   useEffect(() => {
     runRenameMigrations();
+    runDataMigrations();
     const sessionKeys = store.listKeys('session:');
     const sessions = sessionKeys.map((k) => store.get<Session>(k)).filter(Boolean) as Session[];
     sessions.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -90,11 +92,13 @@ export function App() {
   const dn = dayName();
   const todaysSession = { ...PROGRAM[dn], day: dn };
 
-  const ensureSession = (day: string): Session => {
+  const [sessionDate, setSessionDate] = useState<string | null>(null);
+
+  const ensureSession = (day: string, date = todayKey()): Session => {
     const cfg = PROGRAM[day];
     if (cfg.type === 'lift' && cfg.exercises) {
       return {
-        date: todayKey(), day, name: cfg.name, subtitle: cfg.subtitle, type: 'lift',
+        date, day, name: cfg.name, subtitle: cfg.subtitle, type: 'lift',
         exercises: cfg.exercises,
         sessionData: cfg.exercises.map((e) => ({
           name: e.name,
@@ -103,9 +107,9 @@ export function App() {
       };
     }
     if (cfg.type === 'run') {
-      return { date: todayKey(), day, name: cfg.name, subtitle: cfg.subtitle, type: 'run', runType: cfg.runType! };
+      return { date, day, name: cfg.name, subtitle: cfg.subtitle, type: 'run', runType: cfg.runType! };
     }
-    return { date: todayKey(), day, name: cfg.name, subtitle: cfg.subtitle, type: 'rest' };
+    return { date, day, name: cfg.name, subtitle: cfg.subtitle, type: 'rest' };
   };
 
   const saveCurrentSession = useCallback((s: Session) => {
@@ -118,10 +122,10 @@ export function App() {
     });
   }, []);
 
-  const launchSession = (day: string, gym: Gym) => {
+  const launchSession = (day: string, gym: Gym, date = todayKey()) => {
     const cfg = PROGRAM[day];
-    const existing = store.get<Session>(`session:${todayKey()}:${day}`);
-    const session: Session = { ...(existing ?? ensureSession(day)), gym } as Session;
+    const existing = store.get<Session>(`session:${date}:${day}`);
+    const session: Session = { ...(existing ?? ensureSession(day, date)), gym } as Session;
     setCurrentSession(session);
     setView(cfg.type === 'lift' ? 'workout' : 'run');
     if ('Notification' in window && Notification.permission === 'default') {
@@ -129,11 +133,12 @@ export function App() {
     }
   };
 
-  const startSession = (day = dn) => {
+  const startSession = (day = dn, date = todayKey()) => {
     const cfg = PROGRAM[day];
     if (cfg.type === 'rest') return;
+    setSessionDate(date);
     // If reopening an in-progress session that already has a gym, skip the picker
-    const existing = store.get<Session>(`session:${todayKey()}:${day}`);
+    const existing = store.get<Session>(`session:${date}:${day}`);
     if (existing && (existing as LiftSession | RunSession).gym) {
       setCurrentSession(existing);
       setView(cfg.type === 'lift' ? 'workout' : 'run');
@@ -146,7 +151,7 @@ export function App() {
     const day = gymPickerDay;
     setGymPickerDay(null);
     if (!day) return;
-    launchSession(day, gym);
+    launchSession(day, gym, sessionDate ?? todayKey());
   };
 
   const handleSetComplete = (exIdx: number, setIdx: number, data: SetData) => {
@@ -197,8 +202,33 @@ export function App() {
     });
   }, [saveCurrentSession]);
 
-  const lastSessionFor = (day: string): LiftSession | undefined =>
-    history.find((s) => s.day === day && s.date !== todayKey() && s.type === 'lift') as LiftSession | undefined;
+  const handlePatch = useCallback((exIdx: number, patch: Partial<ExerciseSessionData>) => {
+    setCurrentSession((prev) => {
+      if (!prev || prev.type !== 'lift') return prev;
+      const copy: LiftSession = {
+        ...prev,
+        sessionData: prev.sessionData.map((e, i) => (i === exIdx ? { ...e, ...patch } : e)),
+      };
+      saveCurrentSession(copy);
+      return copy;
+    });
+  }, [saveCurrentSession]);
+
+  const lastSessionFor = (day: string, date = todayKey()): LiftSession | undefined =>
+    history.find((s) => s.day === day && s.date < date && s.type === 'lift') as LiftSession | undefined;
+
+  const importSessions = (sessions: Session[], weigh: WeighIn[]) => {
+    const stamp = Date.now();
+    sessions.forEach((s, i) => store.set(`session:${s.date}:${s.day}:${stamp + i}`, s));
+    if (weigh.length) {
+      const byDate = new Map(weighIns.map((w) => [w.date, w]));
+      weigh.forEach((w) => byDate.set(w.date, { ...byDate.get(w.date), ...w }));
+      const next = [...byDate.values()];
+      setWeighIns(next);
+      store.set('weighIns', next);
+    }
+    setHistory((prev) => [...sessions, ...prev].sort((a, b) => (b.date || '').localeCompare(a.date || '')));
+  };
 
   const finishWorkout = () => {
     if (currentSession) saveCurrentSession(currentSession);
@@ -288,25 +318,36 @@ export function App() {
           lastWeight={latestWeight}
           onStart={() => startSession()}
           onPickDay={(d) => startSession(d)}
+          onLogPast={(d, date) => startSession(d, date)}
           onNav={setView}
         />
       )}
       {view === 'workout' && currentSession && (
         <WorkoutView
           session={currentSession as LiftSession}
-          lastSession={lastSessionFor((currentSession as LiftSession).day)}
+          lastSession={lastSessionFor((currentSession as LiftSession).day, currentSession.date)}
           startingWeights={startingWeights}
           history={history}
           onSetComplete={handleSetComplete}
           onVariantChange={handleVariantChange}
           onIntentChange={handleIntentChange}
+          onPatch={handlePatch}
           onEndSession={handleEndSession}
           onReopenSession={handleReopenSession}
           onFinish={finishWorkout}
           onBack={() => { setView('home'); setRestActive(false); }}
         />
       )}
-      {view === 'run' && currentSession && (
+      {view === 'run' && currentSession && (currentSession as RunSession).runType === 'bike' && (
+        <BikeView
+          session={currentSession as RunSession}
+          saved={history.find((s) => s.date === currentSession.date && s.day === currentSession.day) as RunSession | undefined}
+          lastRide={history.find((s) => s.type === 'run' && (s as RunSession).runType === 'bike' && s.day === currentSession.day && s.date < currentSession.date) as RunSession | undefined}
+          onSave={handleRunSave}
+          onBack={() => setView('home')}
+        />
+      )}
+      {view === 'run' && currentSession && (currentSession as RunSession).runType !== 'bike' && (
         <RunView
           session={currentSession as RunSession}
           saved={history.find((s) => s.date === currentSession.date && s.day === currentSession.day) as RunSession | undefined}
@@ -329,7 +370,7 @@ export function App() {
         />
       )}
       {view === 'settings' && (
-        <SettingsView onBack={() => setView('home')} onReset={resetAll} dataSize={history.length} onNav={setView} />
+        <SettingsView onBack={() => setView('home')} onReset={resetAll} dataSize={history.length} onNav={setView} onImport={importSessions} />
       )}
       {view === 'starting-weights' && (
         <StartingWeightsView startingWeights={startingWeights} onUpdate={updateStartingWeight} onBack={() => setView('home')} />

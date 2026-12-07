@@ -1,4 +1,5 @@
 import type { Gym } from '../types';
+import { GYMS } from '../data/program';
 
 interface Props {
   onSelect: (gym: Gym) => void;
@@ -6,9 +7,11 @@ interface Props {
 }
 
 const gymStyles: Record<Gym, { background: string; border: string }> = {
-  Dropgym: { background: 'rgba(229,138,90,0.1)', border: '1px solid rgba(229,138,90,0.35)' },
-  Dilly:   { background: 'rgba(125,212,154,0.08)', border: '1px solid rgba(125,212,154,0.3)' },
-  Other:   { background: 'rgba(88,130,183,0.08)', border: '1px solid rgba(88,130,183,0.3)' },
+  'Third Space QP':   { background: 'rgba(125,212,154,0.08)', border: '1px solid rgba(125,212,154,0.3)' },
+  'Third Space Soho': { background: 'rgba(170,140,220,0.08)', border: '1px solid rgba(170,140,220,0.3)' },
+  Dropgym:            { background: 'rgba(229,138,90,0.1)', border: '1px solid rgba(229,138,90,0.35)' },
+  Other:              { background: 'rgba(88,130,183,0.08)', border: '1px solid rgba(88,130,183,0.3)' },
+  Dilly:              { background: 'rgba(140,148,164,0.08)', border: '1px solid rgba(140,148,164,0.3)' },
 };
 
 export function GymPicker({ onSelect, onCancel }: Props) {
@@ -23,7 +26,7 @@ export function GymPicker({ onSelect, onCancel }: Props) {
           <div style={{ color: 'var(--muted)', fontSize: 13, marginTop: 6 }}>Where are you training today?</div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {(['Dropgym', 'Dilly', 'Other'] as Gym[]).map((gym) => (
+          {(GYMS as readonly Gym[]).map((gym) => (
             <button
               key={gym}
               onClick={() => onSelect(gym)}

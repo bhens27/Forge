@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import * as XLSX from 'xlsx';
-import type { ViewName, LiftSession, RunSession, WeighIn } from '../types';
+import type { ViewName, LiftSession, RunSession, WeighIn, Session } from '../types';
 import { I } from '../components/icons';
 import { btnG, btnS, topBar } from '../styles/shared';
 import { store } from '../lib/store';
@@ -11,10 +11,27 @@ interface Props {
   onReset: () => void;
   dataSize: number;
   onNav: (view: ViewName) => void;
+  onImport: (sessions: Session[], weighIns: WeighIn[]) => void;
 }
 
-export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
+export function SettingsView({ onBack, onReset, dataSize, onNav, onImport }: Props) {
   const [backupState, setBackupState] = useState<'idle' | 'working' | 'done' | 'error'>('idle');
+  const [importText, setImportText] = useState('');
+  const [importMsg, setImportMsg] = useState('');
+
+  const handleImport = () => {
+    try {
+      const parsed = JSON.parse(importText) as { sessions?: Session[]; weighIns?: WeighIn[] } | Session[];
+      const sessions = Array.isArray(parsed) ? parsed : parsed.sessions ?? [];
+      const weigh = Array.isArray(parsed) ? [] : parsed.weighIns ?? [];
+      const ok = sessions.filter((x) => x && typeof x.date === 'string' && typeof x.day === 'string' && (x.type === 'lift' || x.type === 'run'));
+      onImport(ok, weigh.filter((w) => w && typeof w.date === 'string' && typeof w.kg === 'number'));
+      setImportMsg(`Imported ${ok.length} sessions${weigh.length ? ` and ${weigh.length} weigh-ins` : ''}.`);
+      setImportText('');
+    } catch {
+      setImportMsg('Could not read that — paste the JSON exactly as given.');
+    }
+  };
 
   const handleBackup = () => {
     setBackupState('working');
@@ -31,7 +48,7 @@ export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
         'Date', 'Day', 'Workout Name', 'Gym',
         'Exercise / Run Type', 'Set #', 'Weight (kg)', 'Reps',
         'Warmup Speed (km/h)', 'Dist/Rep (m)', 'Working Speed (km/h)',
-        'Duration (min)', 'RPE', 'Notes',
+        'Duration (min)', 'RPE', 'Notes', 'Entered (lb)', 'Variant', 'Settings',
       ];
       const sessionRows: (string | number)[][] = [sessionHeader];
 
@@ -46,10 +63,22 @@ export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
                   s.date, s.day, s.name, s.gym ?? '',
                   ex.name, j + 1,
                   set.weight ?? '', set.reps ?? '',
-                  '', '', '', '', '', '',
+                  '', '', '', '', '', set.note ?? (ex.emom ? `EMOM ${ex.emom.completedMinutes ?? 0}/${ex.emom.minutes} min × ${ex.emom.repsPerMin}` : ''),
+                  set.lb ?? '', ex.variant ?? '', ex.settings ?? '',
                 ]);
               });
           }
+        } else if (s.type === 'run' && (s as RunSession).runType === 'bike') {
+          const rs = s as RunSession;
+          (rs.bikeBlocks ?? []).forEach((b, j) => {
+            sessionRows.push([
+              rs.date, rs.day, rs.name, rs.gym ?? '',
+              'bike', j + 1, '', '',
+              '', '', '', b.minutes ?? '', '',
+              `${b.label ?? ''} · target ${b.target ?? ''}W · avg ${b.avgW ?? ''}W · HR ${b.avgHr ?? ''}/${b.peakHr ?? ''} · ${b.cadence ?? ''}rpm · PES ${b.pes ?? ''}`,
+              '', '', '',
+            ]);
+          });
         } else if (s.type === 'run') {
           const rs = s as RunSession;
           sessionRows.push([
@@ -57,7 +86,7 @@ export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
             rs.runType, '', '', rs.reps ?? '',
             rs.warmupSpeed ?? '', rs.distPerRep ?? '',
             rs.speed ?? '', rs.duration ?? '',
-            rs.rpe ?? '', rs.notes ?? '',
+            rs.rpe ?? '', rs.notes ?? '', '', '', '',
           ]);
         }
       }
@@ -67,6 +96,7 @@ export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
         { wch: 12 }, { wch: 6 }, { wch: 20 }, { wch: 10 },
         { wch: 28 }, { wch: 6 }, { wch: 12 }, { wch: 6 },
         { wch: 18 }, { wch: 12 }, { wch: 20 }, { wch: 14 }, { wch: 5 }, { wch: 30 },
+        { wch: 10 }, { wch: 12 }, { wch: 20 },
       ];
 
       // ── Sheet 2: Weigh-ins ─────────────────────────────────────────────
@@ -164,6 +194,19 @@ export function SettingsView({ onBack, onReset, dataSize, onNav }: Props) {
             {backupLabel}
           </button>
           <button onClick={onReset} style={{ ...btnS(40), width: '100%', color: 'var(--danger)', borderColor: 'rgba(229,106,106,0.4)' }}>Reset all data</button>
+        </div>
+        <div style={{ padding: 16, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)', marginBottom: 10 }}>
+          <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 8 }}>IMPORT SESSIONS</div>
+          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>Paste sessions as JSON (Claude can prepare this for you).</div>
+          <textarea
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+            rows={4}
+            placeholder='{"sessions": [...], "weighIns": [...]}'
+            style={{ width: '100%', background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, fontSize: 12, fontFamily: 'monospace', outline: 'none', marginBottom: 8 }}
+          />
+          <button onClick={handleImport} disabled={!importText.trim()} style={{ ...btnS(40), width: '100%', opacity: importText.trim() ? 1 : 0.5 }}>Import</button>
+          {importMsg && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>{importMsg}</div>}
         </div>
       </div>
     </div>

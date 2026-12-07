@@ -1,4 +1,8 @@
-import type { Exercise, LiftSession, Session, SetData } from '../types';
+import { useState } from 'react';
+import type { Exercise, ExerciseSessionData, LiftSession, Session, SetData } from '../types';
+import { EmomPanel } from './EmomPanel';
+import { suggestTarget } from '../lib/progression';
+import { store } from '../lib/store';
 import { I } from './icons';
 import { SetRow } from './SetRow';
 import { btnG } from '../styles/shared';
@@ -23,6 +27,8 @@ interface Props {
   exercise: Exercise;
   exerciseIdx: number;
   sets: SetData[];
+  data?: ExerciseSessionData;
+  day: string;
   lastSession: LiftSession | undefined;
   startingWeight: number | undefined;
   intent?: Intent;
@@ -33,28 +39,43 @@ interface Props {
   onIntentChange?: (intent: Intent) => void;
   onVariantChange?: (variant: string) => void;
   onShowHistory: () => void;
+  onPatch?: (patch: Partial<ExerciseSessionData>) => void;
   expanded: boolean;
   onToggle: () => void;
 }
 
-export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startingWeight, intent, variant, history, readOnly, onSetComplete, onIntentChange, onVariantChange, onShowHistory, expanded, onToggle }: Props) {
+export function ExerciseCard({ exercise, exerciseIdx, sets, data, day, lastSession, startingWeight, intent, variant, history, readOnly, onSetComplete, onIntentChange, onVariantChange, onShowHistory, onPatch, expanded, onToggle }: Props) {
   const doneCount = sets.filter((s) => s.done).length;
-  const allDone = doneCount === exercise.sets;
+  const skipped = data?.skipped === true;
+  const allDone = skipped || doneCount === exercise.sets;
+  const settingsKey = `machineSettings:${exercise.name}`;
+  const [settingsText, setSettingsText] = useState<string>(() => data?.settings ?? store.get<string>(settingsKey, '') ?? '');
+  const saveSettings = () => {
+    if (readOnly) return;
+    store.set(settingsKey, settingsText);
+    if ((data?.settings ?? '') !== settingsText) onPatch?.({ settings: settingsText });
+  };
 
   // When the exercise has variants, find the last session that used the SAME variant.
   // Otherwise fall back to the provided lastSession.
   const variantLastSession: LiftSession | undefined = (() => {
     if (!exercise.variants || !variant || !history) return lastSession;
     const today = todayKey();
+    const first = exercise.variants[0];
     return (history.filter((s): s is LiftSession => s.type === 'lift'))
-      .find((s) => s.date !== today &&
-        s.sessionData.find((e) => e.name === exercise.name)?.variant === variant);
+      .find((s) => s.date !== today && s.day === day && (() => {
+        const e = s.sessionData.find((x) => x.name === exercise.name);
+        return !!e && (e.variant ?? first) === variant;
+      })());
   })();
 
   const lastSets = variantLastSession?.sessionData?.find((e) => e.name === exercise.name)?.sets ?? [];
   const syntheticLast: SetData | null = startingWeight != null
     ? { weight: startingWeight, reps: typeof exercise.reps === 'number' ? exercise.reps : null }
     : null;
+
+  const lastData = variantLastSession?.sessionData?.find((e) => e.name === exercise.name);
+  const target = suggestTarget(exercise, lastSets);
 
   return (
     <div style={{ background: 'var(--card)', border: `1px solid ${allDone ? 'rgba(125,212,154,0.4)' : 'var(--border)'}`, borderRadius: 14, overflow: 'hidden', transition: 'border-color 0.3s' }}>
@@ -71,7 +92,11 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startin
             <span className="mono" style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>{exercise.sets} × {exercise.reps}</span>
             {exercise.note && <span style={{ color: 'var(--dim)', fontSize: 11 }}>· {exercise.note}</span>}
             {variant && <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent)', background: 'rgba(229,138,90,0.1)', padding: '1px 6px', borderRadius: 6, letterSpacing: '0.04em' }}>{variant}</span>}
+            {exercise.optional && <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--muted)', border: '1px solid var(--border)', padding: '1px 5px', borderRadius: 6, letterSpacing: '0.06em' }}>{skipped ? 'SKIPPED' : 'OPTIONAL'}</span>}
           </div>
+          {target && !skipped && !readOnly && (
+            <div className="mono" style={{ fontSize: 11, color: 'var(--success)', marginTop: 3 }}>target: {target}</div>
+          )}
         </div>
 
         {/* Intent toggle */}
@@ -99,7 +124,7 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startin
         </div>
 
         {/* Set count */}
-        <div className="mono" style={{ fontSize: 12, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{doneCount}/{exercise.sets}</div>
+        <div className="mono" style={{ fontSize: 12, color: 'var(--muted)', fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{skipped ? '—' : `${doneCount}/${exercise.sets}`}</div>
 
         {/* History */}
         <button onClick={(e) => { e.stopPropagation(); onShowHistory(); }} style={btnG(28)} title="Exercise history">
@@ -133,7 +158,41 @@ export function ExerciseCard({ exercise, exerciseIdx, sets, lastSession, startin
             </div>
           )}
 
-          {Array.from({ length: exercise.sets }).map((_, i) => (
+          {exercise.optional && !readOnly && (
+            <button
+              onClick={() => onPatch?.({ skipped: !skipped })}
+              style={{ height: 30, borderRadius: 8, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', cursor: 'pointer', background: 'transparent', border: '1px solid var(--border)', color: skipped ? 'var(--accent)' : 'var(--dim)' }}
+            >
+              {skipped ? 'UN-SKIP' : 'SKIP TODAY'}
+            </button>
+          )}
+
+          {exercise.machineSettings && !skipped && (
+            <div>
+              <div style={{ color: 'var(--muted)', fontSize: 9, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 4 }}>MACHINE SETTINGS</div>
+              <input
+                type="text"
+                value={settingsText}
+                readOnly={readOnly}
+                onChange={(e) => setSettingsText(e.target.value)}
+                onBlur={saveSettings}
+                placeholder="e.g. seat 12, pads 4 / 4"
+                style={{ width: '100%', height: 34, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '0 10px', fontSize: 13, outline: 'none' }}
+              />
+            </div>
+          )}
+
+          {!skipped && exercise.emom && (
+            <EmomPanel
+              base={exercise.emom}
+              current={data?.emom}
+              last={lastData?.emom}
+              readOnly={readOnly}
+              onComplete={(emom) => onPatch?.({ emom, sets: [emom.completedMinutes != null ? { weight: null, reps: emom.completedMinutes, done: true } : {}] })}
+            />
+          )}
+
+          {!skipped && !exercise.emom && Array.from({ length: exercise.sets }).map((_, i) => (
             <SetRow
               key={i}
               setIdx={i}

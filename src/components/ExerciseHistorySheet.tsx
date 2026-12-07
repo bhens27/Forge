@@ -23,7 +23,7 @@ export function ExerciseHistorySheet({ exerciseName, history, currentVariant, ho
     .filter((s) => {
       const ex = s.sessionData?.find((e) => e.name === exerciseName);
       if (!ex) return false;
-      if (currentVariant) return ex.variant === currentVariant;
+      if (currentVariant) return !ex.variant || ex.variant === currentVariant;
       return true;
     })
     .slice(0, 5)
@@ -83,7 +83,7 @@ export function ExerciseHistorySheet({ exerciseName, history, currentVariant, ho
                     <div key={j} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                       <span style={{ color: 'var(--dim)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', width: 40 }}>SET {j + 1}</span>
                       <span className="mono" style={{ fontSize: 14, fontWeight: 600 }}>
-                        {set.weight != null ? `${set.weight}kg × ` : ''}{holdSeconds ? `${set.reps}s` : set.reps}
+                        {set.weight != null ? `${set.weight}kg${set.lb != null ? ` (${set.lb}lb)` : ''} × ` : ''}{holdSeconds ? `${set.reps}s` : set.reps}
                       </span>
                     </div>
                   ))}

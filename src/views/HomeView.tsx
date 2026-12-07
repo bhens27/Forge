@@ -1,21 +1,33 @@
+import { useState } from 'react';
 import type { DayConfig, ViewName } from '../types';
 import { I } from '../components/icons';
 import { Logo } from '../components/Logo';
-import { DAY_LONG, PROGRAM } from '../data/program';
+import { DAY_LONG, DAY_NAMES, PROGRAM } from '../data/program';
 import { dayName, todayKey } from '../lib/utils';
-import { btnG, btnP, statCard } from '../styles/shared';
+import { btnG, btnP, btnS, inputLabel, statCard } from '../styles/shared';
 
 interface Props {
   todaysSession: DayConfig & { day: string };
   lastWeight: number | null;
   onStart: () => void;
   onPickDay: (day: string) => void;
+  onLogPast: (day: string, date: string) => void;
   onNav: (view: ViewName) => void;
 }
 
-export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onNav }: Props) {
+export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onLogPast, onNav }: Props) {
   const today = new Date();
   const dn = dayName(today);
+  const [pastOpen, setPastOpen] = useState(false);
+  const [pastDate, setPastDate] = useState('');
+  const [pastDay, setPastDay] = useState('');
+  const pickPastDate = (v: string) => {
+    setPastDate(v);
+    if (v) {
+      const d = DAY_NAMES[new Date(`${v}T12:00:00`).getDay()];
+      setPastDay(PROGRAM[d]?.type === 'rest' ? 'Mon' : d);
+    }
+  };
 
   return (
     <div style={{ paddingBottom: 100 }}>
@@ -61,6 +73,44 @@ export function HomeView({ todaysSession, lastWeight, onStart, onPickDay, onNav 
             <div style={{ color: 'var(--muted)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}>HISTORY</div>
             <div className="anton" style={{ fontSize: 22, lineHeight: 1 }}>View</div>
           </button>
+        </div>
+
+        <div style={{ marginBottom: 14 }}>
+          {!pastOpen ? (
+            <button onClick={() => setPastOpen(true)} style={{ ...btnS(40), width: '100%', fontSize: 13 }}>
+              <I.History size={14} /> Log a past session
+            </button>
+          ) : (
+            <div style={{ padding: 14, borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+                <div>
+                  <label style={inputLabel}>DATE</label>
+                  <input type="date" max={todayKey()} value={pastDate} onChange={(e) => pickPastDate(e.target.value)}
+                    style={{ width: '100%', height: 40, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '0 8px' }} />
+                </div>
+                <div>
+                  <label style={inputLabel}>SESSION</label>
+                  <select value={pastDay} onChange={(e) => setPastDay(e.target.value)}
+                    style={{ width: '100%', height: 40, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '0 8px' }}>
+                    <option value="">Choose…</option>
+                    {(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const).map((d) => (
+                      <option key={d} value={d}>{d} · {PROGRAM[d].name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button onClick={() => setPastOpen(false)} style={{ ...btnS(40), flex: 1, fontSize: 13 }}>Cancel</button>
+                <button
+                  disabled={!pastDate || !pastDay}
+                  onClick={() => { onLogPast(pastDay, pastDate); setPastOpen(false); }}
+                  style={{ ...btnP(40), flex: 2, fontSize: 13, opacity: !pastDate || !pastDay ? 0.5 : 1 }}
+                >
+                  Open session
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div style={{ color: 'var(--muted)', fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 8, padding: '0 4px' }}>THE WEEK</div>

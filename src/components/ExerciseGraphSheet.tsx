@@ -1,6 +1,7 @@
 import type { Session, LiftSession } from '../types';
 import { I } from './icons';
 import { btnG } from '../styles/shared';
+import { e1rm } from '../lib/progression';
 
 interface Props {
   exerciseName: string;
@@ -17,7 +18,8 @@ export function ExerciseGraphSheet({ exerciseName, history, onClose }: Props) {
       const sets = s.sessionData.find((e) => e.name === exerciseName)?.sets ?? [];
       const done = sets.filter((st) => st.done && st.weight != null);
       const maxWeight = done.length > 0 ? Math.max(...done.map((st) => st.weight as number)) : null;
-      return { date: s.date, gym: s.gym, maxWeight, sets: sets.filter((st) => st.done) };
+      const best1rm = done.length > 0 ? Math.max(...done.map((st) => e1rm(st.weight as number, st.reps ?? 1))) : null;
+      return { date: s.date, gym: s.gym, maxWeight, best1rm, sets: sets.filter((st) => st.done) };
     });
 
   const chartData = raw.filter((d) => d.maxWeight != null) as (typeof raw[number] & { maxWeight: number })[];
@@ -29,6 +31,7 @@ export function ExerciseGraphSheet({ exerciseName, history, onClose }: Props) {
   const latest = chartData[chartData.length - 1]?.maxWeight ?? null;
   const first  = chartData[0]?.maxWeight ?? null;
   const change = latest != null && first != null ? latest - first : null;
+  const pb1rm = chartData.length ? Math.max(...chartData.map((d) => d.best1rm ?? 0)) : null;
 
   const GW = 28; // pixels per point in viewBox
   const GH = 80;
@@ -68,6 +71,12 @@ export function ExerciseGraphSheet({ exerciseName, history, onClose }: Props) {
                   <div className="anton" style={{ fontSize: 26, lineHeight: 1.1, color: change > 0 ? 'var(--success)' : change < 0 ? 'var(--danger)' : 'var(--text)' }}>
                     {change >= 0 ? '+' : ''}{change.toFixed(1)}<span style={{ fontSize: 14, color: 'var(--muted)', marginLeft: 3 }}>kg</span>
                   </div>
+                </div>
+              )}
+              {pb1rm != null && pb1rm > 0 && (
+                <div style={{ flex: 1, padding: '10px 14px', borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)' }}>
+                  <div style={{ color: 'var(--muted)', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}>EST 1RM</div>
+                  <div className="anton" style={{ fontSize: 26, lineHeight: 1.1 }}>{pb1rm.toFixed(1)}<span style={{ fontSize: 14, color: 'var(--muted)', marginLeft: 3 }}>kg</span></div>
                 </div>
               )}
               <div style={{ flex: 1, padding: '10px 14px', borderRadius: 12, background: 'var(--card)', border: '1px solid var(--border)' }}>
@@ -165,7 +174,7 @@ export function ExerciseGraphSheet({ exerciseName, history, onClose }: Props) {
                       <div key={j} style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                         <span style={{ color: 'var(--dim)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', width: 40 }}>SET {j + 1}</span>
                         <span className="mono" style={{ fontSize: 14, fontWeight: 600 }}>
-                          {set.weight != null ? `${set.weight}kg × ` : ''}{set.reps}
+                          {set.weight != null ? `${set.weight}kg${set.lb != null ? ` (${set.lb}lb)` : ''} × ` : ''}{set.reps}
                         </span>
                       </div>
                     ))}
