@@ -16,8 +16,8 @@ export const GYMS = ['Third Space QP', 'Third Space Soho', 'Dropgym', 'Other'] a
 export const DEFAULT_FTP = 155;
 
 /** Default bike blocks per day; replaced by the last saved ride for that day once one exists. */
-export const BIKE_TEMPLATES: Record<string, { label: string; minutes: string; target: string }[]> = {
-  Tue: [
+export const BIKE_TEMPLATES: Record<'threshold' | 'steady', { label: string; minutes: string; target: string }[]> = {
+  threshold: [
     { label: 'Warm-up', minutes: '10', target: '105' },
     { label: 'Threshold 1', minutes: '8', target: '150' },
     { label: 'Easy', minutes: '4', target: '100' },
@@ -26,7 +26,7 @@ export const BIKE_TEMPLATES: Record<string, { label: string; minutes: string; ta
     { label: 'Threshold 3', minutes: '6', target: '150' },
     { label: 'Cool-down', minutes: '5', target: '90' },
   ],
-  Sat: [
+  steady: [
     { label: 'Steady', minutes: '45', target: '100' },
   ],
 };
@@ -46,7 +46,7 @@ export const PROGRAM: Record<string, DayConfig> = {
       { name: 'Seated calf raises', sets: 3, reps: 15, rest: REST.isolation, machineSettings: true, inc: 2.5 },
     ],
   },
-  Tue: { name: 'Bike · Threshold', subtitle: 'Fixed-power blocks', type: 'run', icon: 'wind', runType: 'bike' },
+  Tue: { name: 'Bike · Threshold', subtitle: 'Fixed-power blocks', type: 'run', icon: 'wind', runType: 'bike', bike: 'threshold' },
   Wed: {
     name: 'Shoulders & Arms', subtitle: 'Heavy OHP', type: 'lift', icon: 'flame',
     exercises: [
@@ -87,7 +87,7 @@ export const PROGRAM: Record<string, DayConfig> = {
       { name: 'Dead hangs', sets: 2, reps: 'max hold', rest: REST.pullup, bodyweight: true, holdSeconds: true },
     ],
   },
-  Sat: { name: 'Bike · Steady', subtitle: 'Zone 2, 45-60 min', type: 'run', icon: 'wind', runType: 'bike' },
+  Sat: { name: 'Bike · Steady', subtitle: 'Zone 2, 45-60 min', type: 'run', icon: 'wind', runType: 'bike', bike: 'steady' },
   Sun: { name: 'Rest', subtitle: 'Recovery', type: 'rest', icon: 'moon' },
 };
 
@@ -128,44 +128,54 @@ const ex = (name: string, sets?: number, reps?: number | string): Exercise => {
 
 const restDay = (subtitle: string): DayConfig => ({ name: 'Rest', subtitle, type: 'rest', icon: 'moon' });
 
+const bikeSteady = (): DayConfig => ({ name: 'Bike · Steady', subtitle: 'Zone 2, 45-60 min', type: 'run', icon: 'wind', runType: 'bike', bike: 'steady' });
+const bikeThreshold = (): DayConfig => ({ name: 'Bike · Threshold', subtitle: 'Fixed-power blocks', type: 'run', icon: 'wind', runType: 'bike', bike: 'threshold' });
+
+/** 3-day plan: bench + pull-ups Mon/Fri (72-96h apart), legs never the day after a hard ride. */
 export const PROGRAM_3DAY: Record<string, DayConfig> = {
   Mon: {
-    name: 'Bench & Pull', subtitle: '3-day · heavy upper', type: 'lift', icon: 'flame',
+    name: 'Heavy', subtitle: '3-day · bench, pull-ups, posterior legs', type: 'lift', icon: 'flame',
     exercises: [
-      ex('Smith machine flat bench', 4, 5),
-      ex('Weighted pull-ups', 5),
+      { ...ex('Smith machine flat bench', 4, 5), note: 'Weight added to bar · alternate with pull-ups, ~2 min between' },
+      { ...ex('Weighted pull-ups', 5), note: 'Alternate with bench · ~2 min between' },
       ex('Barbell bent-over row', 3),
-      ex('Incline DB press', 2),
-      ex('Tricep pushdown machine', 2),
-      ex('Lateral raises', 3),
-    ],
-  },
-  Tue: restDay('10k steps'),
-  Wed: {
-    name: 'Legs & Shoulders', subtitle: '3-day · lower + press', type: 'lift', icon: 'flame',
-    exercises: [
       ex('Hip thrust', 3),
-      ex('Single-leg press', 3),
       ex('Seated hamstring curls', 3),
-      ex('OHP', 3),
-      ex('Chin-ups', 3),
-      ex('Calf raise (two-leg)', 3),
-      ex('Cable crunch', 3),
+      ex('Seated calf raises', 3),
     ],
   },
-  Thu: restDay('10k steps'),
+  Tue: bikeSteady(),
+  Wed: {
+    name: 'Legs & Shoulders', subtitle: '3-day · quads, calves, delts, arms', type: 'lift', icon: 'flame',
+    exercises: [
+      ex('Single-leg press', 3),
+      ex('Leg extensions', 2),
+      ex('Calf raise (two-leg)', 3),
+      ex('45-degree back extensions', 2),
+      ex('OHP', 3),
+      ex('Lateral raises', 3),
+      ex('Cable row, close grip', 2),
+      ex('Face pulls', 2),
+      { ...ex('Overhead cable tricep extension', 3), note: 'Superset with incline DB curl' },
+      { ...ex('Incline DB curl', 3), note: 'Superset with overhead extension' },
+    ],
+  },
+  Thu: bikeSteady(),
   Fri: {
-    name: 'Volume Upper', subtitle: '3-day · volume', type: 'lift', icon: 'flame',
+    name: 'Volume Upper', subtitle: '3-day · volume + arms', type: 'lift', icon: 'flame',
     exercises: [
       ex('Pull-up EMOM'),
       ex('Smith machine flat bench', 3, 8),
       ex('Chest-supported row', 3),
+      ex('Incline DB press', 2),
+      { ...ex('Tricep pushdown machine', 3), note: 'Superset with hammer curls' },
+      { ...ex('Hammer curls', 3), note: 'Superset with pushdowns' },
       ex('Cable lateral raises', 3),
-      ex('Hammer curls', 2),
-      ex('Rear delt fly machine', 2),
+      { ...ex('Machine pec fly', 2), note: 'Superset with rear delt fly' },
+      { ...ex('Rear delt fly machine', 2), note: 'Superset with pec fly' },
     ],
   },
-  Sat: restDay('10k steps'),
+  Sat: bikeThreshold(),
   Sun: restDay('Recovery'),
 };
 

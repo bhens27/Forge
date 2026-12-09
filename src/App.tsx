@@ -15,6 +15,10 @@ import { HistoryView } from './views/HistoryView';
 import { SettingsView } from './views/SettingsView';
 import { StartingWeightsView } from './views/StartingWeightsView';
 
+/** A past ride counts as threshold if any block was labelled Threshold. */
+const rideKind = (r: RunSession): 'threshold' | 'steady' =>
+  r.bikeBlocks?.some((b) => /threshold/i.test(b.label)) ? 'threshold' : 'steady';
+
 export function App() {
   const [view, setView] = useState<ViewName>('home');
   const [currentSession, setCurrentSession] = useState<Session | null>(null);
@@ -314,6 +318,8 @@ export function App() {
     ? [...weighIns].sort((a, b) => b.date.localeCompare(a.date))[0]?.kg ?? null
     : null;
 
+  const bikeKind: 'threshold' | 'steady' = (currentSession && PROGRAM[currentSession.day]?.bike) ?? (currentSession?.day === 'Tue' ? 'threshold' : 'steady');
+
   return (
     <div className="root">
       {view === 'home' && (
@@ -349,7 +355,8 @@ export function App() {
         <BikeView
           session={currentSession as RunSession}
           saved={history.find((s) => s.date === currentSession.date && s.day === currentSession.day) as RunSession | undefined}
-          lastRide={history.find((s) => s.type === 'run' && (s as RunSession).runType === 'bike' && s.day === currentSession.day && s.date < currentSession.date) as RunSession | undefined}
+          kind={bikeKind}
+          lastRide={history.find((s) => s.type === 'run' && (s as RunSession).runType === 'bike' && rideKind(s as RunSession) === bikeKind && s.date < currentSession.date) as RunSession | undefined}
           onSave={handleRunSave}
           onBack={() => setView('home')}
         />

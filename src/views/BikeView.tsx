@@ -7,6 +7,7 @@ import { btnG, btnP, btnS, inputLabel, topBar } from '../styles/shared';
 
 interface Props {
   session: RunSession;
+  kind: 'threshold' | 'steady';
   saved: RunSession | undefined;
   lastRide: RunSession | undefined;
   onSave: (data: Partial<RunSession>) => void;
@@ -29,11 +30,11 @@ const cell: React.CSSProperties = {
   outline: 'none', textAlign: 'center',
 };
 
-export function BikeView({ session, saved, lastRide, onSave, onBack }: Props) {
+export function BikeView({ session, kind, saved, lastRide, onSave, onBack }: Props) {
   const [ftp, setFtp] = useState<string>(() => String(saved?.ftp ?? store.get<number>('ftp', DEFAULT_FTP) ?? DEFAULT_FTP));
   const [blocks, setBlocks] = useState<BikeBlock[]>(() => {
     if (saved?.bikeBlocks?.length) return saved.bikeBlocks;
-    const src = lastRide?.bikeBlocks?.length ? lastRide.bikeBlocks : BIKE_TEMPLATES[session.day] ?? [{ label: 'Ride', minutes: '45', target: '' }];
+    const src = lastRide?.bikeBlocks?.length ? lastRide.bikeBlocks : BIKE_TEMPLATES[kind] ?? [{ label: 'Ride', minutes: '45', target: '' }];
     return src.map((b) => ({ label: b.label, minutes: b.minutes, target: b.target }));
   });
   const [notes, setNotes] = useState(saved?.notes ?? '');

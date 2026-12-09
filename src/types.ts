@@ -65,6 +65,8 @@ export interface DayConfig {
   icon: IconName;
   exercises?: Exercise[];
   runType?: RunType;
+  /** Bike session kind; picks the template and the previous ride to copy. */
+  bike?: 'threshold' | 'steady';
 }
 
 export interface RunPhase {
